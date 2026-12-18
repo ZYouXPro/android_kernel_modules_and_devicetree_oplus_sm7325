@@ -11,9 +11,19 @@ PACK_BOOT=/mnt/c/Users/ZYOUX/.gemini/antigravity/brain/472fa839-5c09-4da2-a85e-6
 export KBUILD_GENDWARFKSYMS_STABLE=1
 export PATH="/usr/sbin:/sbin:$PATH"
 
-echo "=== Step 1: Rebuild kernel + 70 GKI modules with exact release (no +) ==="
+KREV=$(git -C "$KSRC" rev-parse --short HEAD)
+if grep -q "^CONFIG_ARM64_16K_PAGES=y" "$KOUT/.config"; then
+    PAGE_SZ=16k
+elif grep -q "^CONFIG_ARM64_64K_PAGES=y" "$KOUT/.config"; then
+    PAGE_SZ=64k
+else
+    PAGE_SZ=4k
+fi
+LOCALVER="-g${KREV}-zyoux-${PAGE_SZ}"
+
+echo "=== Step 1: Rebuild kernel + 70 GKI modules with LOCALVERSION=$LOCALVER ==="
 cd "$KSRC"
-make O="$KOUT" ARCH=arm64 CC=clang-21 LD=ld.lld-21 LLVM=1 LLVM_IAS=1 LOCALVERSION="" -j24 Image modules
+make O="$KOUT" ARCH=arm64 CC=clang-21 LD=ld.lld-21 LLVM=1 LLVM_IAS=1 LOCALVERSION="$LOCALVER" -j24 Image modules
 REL=$(cat "$KOUT/include/config/kernel.release")
 echo "Kernel release: $REL"
 
@@ -38,7 +48,7 @@ build_ext() {
         cp "$MREPO/modules/$name/"*.c "$bdir/"
     fi
     make -C "$KSRC" O="$KOUT" M="$bdir" \
-        ARCH=arm64 CC=clang-21 LD=ld.lld-21 LLVM=1 LLVM_IAS=1 LOCALVERSION="" \
+        ARCH=arm64 CC=clang-21 LD=ld.lld-21 LLVM=1 LLVM_IAS=1 LOCALVERSION="$LOCALVER" \
         CONFIG_MODULE_SIG_ALL=n -j24 "$@" modules
     cp "$bdir/"*.ko "$EXT_STAGE/"
 }
