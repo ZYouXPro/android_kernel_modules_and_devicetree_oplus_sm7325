@@ -3953,6 +3953,7 @@ static inline int __resume(struct venus_hfi_device *device, u32 sid)
 	if (device->res->sw_power_collapsible &&
 	    __enable_hw_power_collapse(device, sid))
 		s_vpr_e(sid, "Failed to enabled inter-frame PC\n");
+	vidc_power_domains_handoff_hw(device);
 
 	call_venus_op(device, setup_ucregion_memmap, device, sid);
 
@@ -4047,6 +4048,7 @@ static int __load_fw(struct venus_hfi_device *device)
 	if (device->res->sw_power_collapsible &&
 	    __enable_hw_power_collapse(device, DEFAULT_SID))
 		d_vpr_e("Failed to enabled inter-frame PC\n");
+	vidc_power_domains_handoff_hw(device);
 
 	trace_msm_v4l2_vidc_fw_load_end("msm_v4l2_vidc venus_fw load end");
 	return rc;

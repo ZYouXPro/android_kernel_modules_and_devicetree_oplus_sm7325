@@ -67,6 +67,8 @@ static int msm_dma_get_device_address(struct dma_buf *dbuf, unsigned long align,
 		 * We do the required cache operations separately for the
 		 * required buffer size
 		 */
+		if (!(flags & SMEM_SECURE))
+			attach->dma_map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 
 		if (res->sys_cache_present)
 			attach->dma_map_attrs |=
@@ -413,6 +415,8 @@ static int alloc_dma_mem(size_t size, u32 align, u32 flags,
 	mem->size = size;
 	mem->dma_buf = dbuf;
 	mem->kvaddr = NULL;
+	mem->protected_phys = 0;
+	mem->protected_vmids = 0;
 
 	rc = msm_dma_get_device_address(dbuf, align, &iova,
 			&buffer_size, flags, buffer_type,

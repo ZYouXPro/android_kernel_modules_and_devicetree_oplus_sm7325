@@ -33,9 +33,17 @@ static inline int vidc_power_domains_on(struct venus_hfi_device *device)
 			goto unwind;
 	}
 	if (is_sm7325) {
-		/* Put MVS0_GDSC ("vcodec", index 2) in HW control mode for Iris2.1 FW. */
-		dev_pm_genpd_set_hwmode(domains->pd_devs[2], true);
-		return 0;
+		/* Keep MVS0_GDSC ("vcodec") in SW mode while enabling clocks
+		 * and loading/resuming Iris2.1 FW; hand off to HW mode later
+		 * via vidc_power_domains_handoff_hw().
+		 */
+		u32 init_hz = max_t(u32, device->clk_freq, 335000001);
+
+		ret = martini_vidc_vote(device, init_hz);
+		if (!ret)
+			return 0;
+		martini_vidc_vote(device, 0);
+		goto unwind;
 	}
 	ret = martini_vidc_vote(device, 240000000);
 	if (!ret)
@@ -48,6 +56,16 @@ unwind:
 	return ret;
 }
 
+static inline void vidc_power_domains_handoff_hw(struct venus_hfi_device *device)
+{
+	struct dev_pm_domain_list *domains = device->power_domains;
+
+	if (!domains || !of_machine_is_compatible("qcom,sm7325") || domains->num_pds < 3)
+		return;
+	/* Hand MVS0_GDSC ("vcodec", index 2) to HW control after FW load/resume. */
+	dev_pm_genpd_set_hwmode(domains->pd_devs[2], true);
+}
+
 static inline void vidc_power_domains_prepare_off(struct venus_hfi_device *device)
 {
 	struct dev_pm_domain_list *domains = device->power_domains;
@@ -55,7 +73,8 @@ static inline void vidc_power_domains_prepare_off(struct venus_hfi_device *devic
 	if (!domains || !of_machine_is_compatible("qcom,sm7325") || domains->num_pds < 3)
 		return;
 	/* Return MVS0_GDSC to SW control before disabling clocks on Iris2.1. */
-	dev_pm_genpd_set_hwmode(domains->pd_devs[2], false);
+	if (dev_pm_genpd_get_hwmode(domains->pd_devs[2]))
+		dev_pm_genpd_set_hwmode(domains->pd_devs[2], false);
 }
 
 static inline void vidc_power_domains_off(struct venus_hfi_device *device)
