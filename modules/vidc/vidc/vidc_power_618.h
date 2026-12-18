@@ -3,10 +3,12 @@
 
 static inline int vidc_power_domains_on(struct venus_hfi_device *device)
 {
-	static const char * const names[] = { "venus", "vcodec0", "mx", "mmcx" };
-	static const struct dev_pm_domain_attach_data data = {
-		.pd_names = names,
-		.num_pd_names = ARRAY_SIZE(names),
+	static const char * const martini_names[] = { "venus", "vcodec0", "mx", "mmcx" };
+	static const char * const sm7325_names[] = { "cx", "iris-ctl", "vcodec" };
+	bool is_sm7325 = of_machine_is_compatible("qcom,sm7325");
+	struct dev_pm_domain_attach_data data = {
+		.pd_names = is_sm7325 ? sm7325_names : martini_names,
+		.num_pd_names = is_sm7325 ? ARRAY_SIZE(sm7325_names) : ARRAY_SIZE(martini_names),
 		.pd_flags = PD_FLAG_NO_DEV_LINK,
 	};
 	struct device *dev = &device->res->pdev->dev;
@@ -21,7 +23,7 @@ static inline int vidc_power_domains_on(struct venus_hfi_device *device)
 		count = devm_pm_domain_attach_list(dev, &data, &domains);
 		if (count < 0)
 			return count;
-		if (count != ARRAY_SIZE(names))
+		if (count != data.num_pd_names)
 			return -ENODEV;
 		device->power_domains = domains;
 	}
@@ -29,6 +31,11 @@ static inline int vidc_power_domains_on(struct venus_hfi_device *device)
 		ret = pm_runtime_resume_and_get(domains->pd_devs[i]);
 		if (ret < 0)
 			goto unwind;
+	}
+	if (is_sm7325) {
+		/* Put MVS0_GDSC ("vcodec", index 2) in HW control mode for Iris2.1 FW. */
+		dev_pm_genpd_set_hwmode(domains->pd_devs[2], true);
+		return 0;
 	}
 	ret = martini_vidc_vote(device, 240000000);
 	if (!ret)
@@ -41,6 +48,16 @@ unwind:
 	return ret;
 }
 
+static inline void vidc_power_domains_prepare_off(struct venus_hfi_device *device)
+{
+	struct dev_pm_domain_list *domains = device->power_domains;
+
+	if (!domains || !of_machine_is_compatible("qcom,sm7325") || domains->num_pds < 3)
+		return;
+	/* Return MVS0_GDSC to SW control before disabling clocks on Iris2.1. */
+	dev_pm_genpd_set_hwmode(domains->pd_devs[2], false);
+}
+
 static inline void vidc_power_domains_off(struct venus_hfi_device *device)
 {
 	struct dev_pm_domain_list *domains = device->power_domains;
@@ -48,6 +65,7 @@ static inline void vidc_power_domains_off(struct venus_hfi_device *device)
 
 	if (!domains)
 		return;
+	vidc_power_domains_prepare_off(device);
 	martini_vidc_vote(device, 0);
 	for (i = domains->num_pds - 1; i >= 0; i--)
 		pm_runtime_put_sync(domains->pd_devs[i]);

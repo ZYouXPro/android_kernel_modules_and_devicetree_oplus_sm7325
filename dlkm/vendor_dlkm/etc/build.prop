@@ -2,12 +2,11 @@
 # from generate-common-build-props
 # These properties identify this partition image.
 ####################################
-ro.product.vendor_dlkm.brand=OnePlus
-ro.product.vendor_dlkm.device=OP5155L1
-ro.product.vendor_dlkm.manufacturer=OnePlus
-ro.product.vendor_dlkm.model=MT2110
-ro.product.vendor_dlkm.name=MT2110
-ro.vendor_dlkm.build.date.utc=1793215886
+ro.product.vendor_dlkm.brand=OPPO
+ro.product.vendor_dlkm.device=OP5263L1
+ro.product.vendor_dlkm.manufacturer=OPPO
+ro.product.vendor_dlkm.model=PERM10
+ro.product.vendor_dlkm.name=PERM10
 ro.vendor_dlkm.build.tags=release-keys
 ro.vendor_dlkm.build.type=user
 ro.vendor_dlkm.build.version.release=17

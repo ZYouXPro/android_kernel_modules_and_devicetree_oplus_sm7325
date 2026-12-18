@@ -1,0 +1,6 @@
+on post-fs
+    insmod /vendor/lib/modules/msm-vidc.ko
+    insmod /vendor/lib/modules/martini_fengchi.ko
+
+on post-fs-data
+    insmod /odm/lib/modules/sm7325_odm.ko

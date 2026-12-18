@@ -11,6 +11,11 @@ sha256sum --quiet -c SHA256SUMS
 export LC_ALL=C
 umask 022
 
+if ! command -v mkfs.erofs >/dev/null 2>&1 && [[ -x /home/zyoux/tools/erofs/usr/bin/mkfs.erofs ]]; then
+    export PATH="/home/zyoux/tools/erofs/usr/bin:$PATH"
+    export LD_LIBRARY_PATH="/home/zyoux/tools/erofs/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
 # Stage on a native Linux filesystem so host mount permissions do not leak
 # into EROFS. Publish the directory only after all three images pass fsck.
 test ! -e "$output/images"
@@ -18,9 +23,9 @@ work=$(mktemp -d "$output/.dlkm.XXXXXXXX")
 mkdir "$work/images"
 for part in system_dlkm vendor_dlkm odm_dlkm; do
     case "$part" in
-        system_dlkm) size=6770688 ;;
-        vendor_dlkm) size=1191936 ;;
-        odm_dlkm) size=151552 ;;
+        system_dlkm) size=8388608 ;;
+        vendor_dlkm) size=2097152 ;;
+        odm_dlkm) size=262144 ;;
     esac
     tree="$work/$part"
     cp -R "$part" "$tree"

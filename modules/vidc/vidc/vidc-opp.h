@@ -14,7 +14,11 @@ static int martini_vidc_vote(struct venus_hfi_device *device, u32 hz)
 	u64 rate;
 	int i, ret = -EINVAL;
 
-	if (!domains || domains->num_pds != 4)
+	if (!domains)
+		return -ENODEV;
+	if (of_machine_is_compatible("qcom,sm7325"))
+		return 0;
+	if (domains->num_pds != 4)
 		return -ENODEV;
 	if (hz) {
 		table = of_get_child_by_name(dev->of_node, "opp-table");

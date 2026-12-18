@@ -35,11 +35,14 @@
 #include <linux/ktime.h>
 #include <linux/slab.h>
 #include <linux/cpumask.h>
+#include <linux/of.h>
 #include <linux/string.h>
 
 #define NR_CLUSTERS 3
 static const int cluster_cpus[NR_CLUSTERS] = { 0, 4, 7 };
-static const s32 cluster_chase_cap[NR_CLUSTERS] = { 1497600, 1900800, 2208000 };
+static const s32 martini_chase_cap[NR_CLUSTERS] = { 1497600, 1900800, 2208000 };
+static const s32 sm7325_chase_cap[NR_CLUSTERS] = { 1516800, 1900800, 2112000 };
+static const s32 *cluster_chase_cap = martini_chase_cap;
 
 #define MAX_TRACKED_TIDS 32
 
@@ -770,6 +773,9 @@ static void fc_proc_create(const char *name, umode_t mode,
 
 static int __init martini_fengchi_init(void)
 {
+	if (of_machine_is_compatible("qcom,sm7325"))
+		cluster_chase_cap = sm7325_chase_cap;
+
 	mutex_init(&g_fc.lock);
 	INIT_DELAYED_WORK(&g_fc.watchdog, fc_watchdog_fn);
 	g_fc.target_fps = 60;

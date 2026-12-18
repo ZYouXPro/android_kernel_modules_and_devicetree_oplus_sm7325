@@ -6,7 +6,7 @@ import argparse
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-SIZES = {"system_dlkm": 70, "vendor_dlkm": 3, "odm_dlkm": 1}
+SIZES = {"system_dlkm": 70, "vendor_dlkm": 2, "odm_dlkm": 1}
 
 
 def read(*args):

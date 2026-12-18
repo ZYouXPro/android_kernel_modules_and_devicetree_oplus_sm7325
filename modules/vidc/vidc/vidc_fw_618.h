@@ -14,6 +14,10 @@ static void *vidc_load_firmware(struct platform_device *pdev)
 	ssize_t size;
 	int ret;
 
+	const char *fw_prop = NULL;
+	char fw_buf[96];
+	const char *fw_name = "qcom/oneplus/martini/vpu20_4v.mbn";
+
 	node = of_parse_phandle(pdev->dev.of_node, "memory-region", 0);
 	if (!node)
 		return ERR_PTR(-EINVAL);
@@ -21,7 +25,15 @@ static void *vidc_load_firmware(struct platform_device *pdev)
 	of_node_put(node);
 	if (ret)
 		return ERR_PTR(ret);
-	ret = request_firmware(&fw, "qcom/oneplus/martini/vpu20_4v.mbn", &pdev->dev);
+	if (!of_property_read_string(pdev->dev.of_node, "firmware-name", &fw_prop) &&
+	    fw_prop && fw_prop[0]) {
+		fw_name = fw_prop;
+	} else if (!of_property_read_string(pdev->dev.of_node, "vidc,firmware-name", &fw_prop) &&
+		   fw_prop && fw_prop[0]) {
+		snprintf(fw_buf, sizeof(fw_buf), "%s.mdt", fw_prop);
+		fw_name = fw_buf;
+	}
+	ret = request_firmware(&fw, fw_name, &pdev->dev);
 	if (ret)
 		return ERR_PTR(ret);
 	size = qcom_mdt_get_size(fw);
@@ -34,11 +46,11 @@ static void *vidc_load_firmware(struct platform_device *pdev)
 		ret = -ENOMEM;
 		goto release;
 	}
-	ret = qcom_mdt_pas_init(&pdev->dev, fw, "qcom/oneplus/martini/vpu20_4v.mbn",
+	ret = qcom_mdt_pas_init(&pdev->dev, fw, fw_name,
 		9, region.start, &metadata);
 	if (!ret)
 		ret = qcom_mdt_load_no_init(&pdev->dev, fw,
-			"qcom/oneplus/martini/vpu20_4v.mbn", mapping,
+			fw_name, mapping,
 			region.start, resource_size(&region), NULL);
 	memunmap(mapping);
 	if (!ret)

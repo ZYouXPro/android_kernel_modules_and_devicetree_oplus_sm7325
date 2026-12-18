@@ -1,1 +1,21 @@
 # Aliases extracted from modules themselves.
+alias of:N*T*Cqcom,msm-vidc msm_vidc
+alias of:N*T*Cqcom,msm-vidcC* msm_vidc
+alias of:N*T*Cqcom,msm-vidc,context-bank msm_vidc
+alias of:N*T*Cqcom,msm-vidc,context-bankC* msm_vidc
+alias of:N*T*Cqcom,msm-vidc,mem-cdsp msm_vidc
+alias of:N*T*Cqcom,msm-vidc,mem-cdspC* msm_vidc
+alias of:N*T*Cqcom,lahaina-vidc msm_vidc
+alias of:N*T*Cqcom,lahaina-vidcC* msm_vidc
+alias of:N*T*Cqcom,shima-vidc msm_vidc
+alias of:N*T*Cqcom,shima-vidcC* msm_vidc
+alias of:N*T*Cqcom,bengal-vidc msm_vidc
+alias of:N*T*Cqcom,bengal-vidcC* msm_vidc
+alias of:N*T*Cqcom,scuba-vidc msm_vidc
+alias of:N*T*Cqcom,scuba-vidcC* msm_vidc
+alias of:N*T*Cqcom,holi-vidc msm_vidc
+alias of:N*T*Cqcom,holi-vidcC* msm_vidc
+alias of:N*T*Cqcom,yupik-vidc msm_vidc
+alias of:N*T*Cqcom,yupik-vidcC* msm_vidc
+alias of:N*T*Cqcom,qcm6490-vidc msm_vidc
+alias of:N*T*Cqcom,qcm6490-vidcC* msm_vidc
