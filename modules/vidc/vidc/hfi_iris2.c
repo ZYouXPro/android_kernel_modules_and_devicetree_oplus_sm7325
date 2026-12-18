@@ -243,8 +243,6 @@ skip_aon_mvp_noc:
 	if (count == max_count)
 		d_vpr_e("DBLP Release: lpi_status %d\n", lpi_status);
 
-	vidc_power_domains_prepare_off(device);
-
 	/* HPG 6.1.2 Step 6 */
 	__disable_unprepare_clks(device);
 
