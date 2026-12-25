@@ -3,6 +3,7 @@
  * Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <linux/of.h>
 #include <soc/qcom/subsystem_restart.h>
 #include "msm_vidc_common.h"
 #include "vidc_hfi_api.h"
@@ -3030,6 +3031,13 @@ static int msm_comm_init_core_done(struct msm_vidc_inst *inst)
 	return rc;
 }
 
+static bool msm_vidc_idle_pc_enabled(struct msm_vidc_core *core)
+{
+	return core && core->resources.never_unload_fw &&
+		!core->resources.sw_power_collapsible &&
+		of_machine_is_compatible("qcom,sm7325");
+}
+
 static int msm_comm_init_core(struct msm_vidc_inst *inst)
 {
 	int rc, i;
@@ -3042,6 +3050,8 @@ static int msm_comm_init_core(struct msm_vidc_inst *inst)
 	core = inst->core;
 	hdev = core->device;
 	mutex_lock(&core->lock);
+	core->idle_pc_retries = 0;
+	cancel_delayed_work(&core->fw_unload_work);
 	if (core->state >= VIDC_CORE_INIT) {
 		s_vpr_h(inst->sid, "Video core: %d is already in state: %d\n",
 				core->id, core->state);
@@ -3140,7 +3150,8 @@ static int msm_vidc_deinit_core(struct msm_vidc_inst *inst)
 
 	mutex_lock(&core->lock);
 
-	if (!core->resources.never_unload_fw) {
+	if (!core->resources.never_unload_fw || msm_vidc_idle_pc_enabled(core)) {
+		core->idle_pc_retries = 0;
 		cancel_delayed_work(&core->fw_unload_work);
 
 		/*
@@ -6380,6 +6391,24 @@ void msm_vidc_fw_unload_handler(struct work_struct *work)
 	mutex_lock(&core->lock);
 	if (list_empty(&core->instances) &&
 		core->state != VIDC_CORE_UNINIT) {
+		if (msm_vidc_idle_pc_enabled(core)) {
+			if (core->state == VIDC_CORE_INIT_DONE) {
+				rc = call_hfi_op(hdev, suspend, hdev->hfi_device_data);
+				if (rc == -EBUSY && core->idle_pc_retries < 5) {
+					core->idle_pc_retries++;
+					d_vpr_h("Idle collapse busy (%u/5), retrying\n",
+						core->idle_pc_retries);
+					schedule_delayed_work(&core->fw_unload_work,
+						msecs_to_jiffies(core->resources.msm_vidc_firmware_unload_delay));
+				} else {
+					if (rc)
+						d_vpr_e("Idle collapse failed: %d\n", rc);
+					core->idle_pc_retries = 0;
+				}
+			}
+			mutex_unlock(&core->lock);
+			return;
+		}
 		if (core->state > VIDC_CORE_INIT) {
 			d_vpr_h("Calling vidc_hal_core_release\n");
 			rc = call_hfi_op(hdev, core_release,

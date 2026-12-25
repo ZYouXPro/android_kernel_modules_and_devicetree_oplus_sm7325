@@ -500,6 +500,7 @@ struct msm_vidc_core {
 	struct msm_vidc_platform_resources resources;
 	struct msm_vidc_capability *capabilities;
 	struct delayed_work fw_unload_work;
+	unsigned int idle_pc_retries;
 	struct work_struct ssr_work;
 	struct workqueue_struct *vidc_core_workq;
 	struct msm_vidc_ssr ssr;
