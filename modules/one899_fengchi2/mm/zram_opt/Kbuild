@@ -1,0 +1,3 @@
+ccflags-y += -I$(src) -I$(srctree) -I/home/zyoux/kernel/k9s-201/gki7/work/one899_fengchi2/src/cpu/include -I/home/zyoux/kernel/k9s-201/gki7/work/one899_fengchi2/src/cpu/include/linux -I/home/zyoux/kernel/k9s-201/gki7/work/one899_fengchi2/src/mm -I/home/zyoux/kernel/k9s-201/gki7/work/one899_fengchi2/src/mm/mm_osvelte -I/home/zyoux/kernel/k9s-201/gki7/work/one899_fengchi2/src/cpu/sched_ext -DCONFIG_OPLUS_FEATURE_SCHED_ASSIST=1 -DCONFIG_OPLUS_LOCKING_STRATEGY=1 -DCONFIG_LOCKING_PROTECT=1 -DCONFIG_OPLUS_BINDER_STRATEGY=1 -DCONFIG_HMBIRD_SCHED_BPF=1 -DCONFIG_OPLUS_FEATURE_MM_OSVELTE -DCONFIG_OPLUS_FEATURE_ZRAM_OPT -Wno-error=missing-prototypes -Wno-error=unused-function
+obj-m += oplus_bsp_zram_opt.o
+oplus_bsp_zram_opt-y := zram_opt.o
